@@ -1,0 +1,152 @@
+; NSIS installer template for Mosquitto with Chinese admin console
+Unicode True
+SetCompressor /SOLID lzma
+
+!include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "WinMessages.nsh"
+
+!define env_hklm 'HKLM "SYSTEM\CurrentControlSet\Control\Session Manager\Environment"'
+
+Name "Mosquitto MQTT Broker"
+OutFile "..\..\dist\mosquitto-@VERSION@-windows-x64-setup.exe"
+InstallDir "C:\opt\apps\mosquitto"
+InstallDirRegKey HKLM "Software\Mosquitto" "InstallDir"
+RequestExecutionLevel admin
+
+; Prevent installing directly to a drive root (unsafe for uninstall).
+Function .onVerifyInstDir
+    StrLen $0 $INSTDIR
+    ${If} $0 < 10
+        Abort
+    ${EndIf}
+FunctionEnd
+
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_COMPONENTS
+!insertmacro MUI_PAGE_DIRECTORY
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+!insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "English"
+
+Section "Visual C++ 运行库" SecVCRed
+    SectionIn RO
+    SetOutPath "$INSTDIR"
+    File "VC_redist.x64.exe"
+    ExecWait '"$INSTDIR\VC_redist.x64.exe" /install /quiet /norestart'
+    Delete "$INSTDIR\VC_redist.x64.exe"
+SectionEnd
+
+Section "主程序与系统服务" SecInstall
+    SectionIn RO
+
+    ExecWait 'sc stop mosquitto'
+    ExecWait 'taskkill /IM mosquitto_tray.exe /F'
+    Sleep 1000
+
+    SetOutPath "$INSTDIR\bin"
+    File "..\..\build64\mosquitto_tray.exe"
+    File "icons\tray-running.ico"
+    File "icons\tray-stopped.ico"
+    File "icons\tray-unknown.ico"
+    File "..\..\build64\src\Release\mosquitto.exe"
+    File "..\..\build64\apps\db_dump\Release\mosquitto_db_dump.exe"
+    File "..\..\build64\apps\mosquitto_ctrl\Release\mosquitto_ctrl.exe"
+    File "..\..\build64\apps\mosquitto_passwd\Release\mosquitto_passwd.exe"
+    File "..\..\build64\apps\mosquitto_signal\Release\mosquitto_signal.exe"
+    File "..\..\build64\client\Release\mosquitto_pub.exe"
+    File "..\..\build64\client\Release\mosquitto_sub.exe"
+    File "..\..\build64\client\Release\mosquitto_rr.exe"
+    File "..\..\build64\libcommon\Release\mosquitto_common.dll"
+    File "..\..\build64\lib\Release\mosquitto.dll"
+    File /nonfatal "..\..\build64\lib\cpp\Release\mosquittopp.dll"
+    File "..\..\build64\plugins\dynamic-security\Release\mosquitto_dynamic_security.dll"
+    File /nonfatal "..\..\build64\plugins\acl-file\Release\mosquitto_acl_file.dll"
+    File /nonfatal "..\..\build64\plugins\password-file\Release\mosquitto_password_file.dll"
+    File /nonfatal "..\..\build64\plugins\persist-sqlite\Release\mosquitto_persist_sqlite.dll"
+    File /nonfatal "..\..\build64\plugins\sparkplug-aware\Release\mosquitto_sparkplug_aware.dll"
+    File "dlls\*.dll"
+
+    SetOutPath "$INSTDIR\etc"
+    File "mosquitto.conf.template"
+
+    SetOutPath "$INSTDIR\scripts"
+    File "setup.ps1"
+
+    SetOutPath "$INSTDIR\admin"
+    File /r "..\..\webadmin\*.*"
+
+    SetOutPath "$INSTDIR\docs"
+    File "..\..\src\epl-v20"
+    File "..\..\src\edl-v10"
+    File "..\..\src\README.md"
+
+    SetOutPath "$INSTDIR\logs"
+    SetOutPath "$INSTDIR\data"
+    SetOutPath "$INSTDIR\run"
+
+    WriteUninstaller "$INSTDIR\Uninstall.exe"
+
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "DisplayName" "Mosquitto MQTT Broker (管理后台版)"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "DisplayIcon" "$INSTDIR\bin\mosquitto.exe"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "UninstallString" "$\"$INSTDIR\Uninstall.exe$\""
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "QuietUninstallString" "$\"$INSTDIR\Uninstall.exe$\" /S"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "DisplayVersion" "@VERSION@"
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "Publisher" "Eclipse Mosquitto"
+    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "NoModify" "1"
+    WriteRegDWORD HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto" "NoRepair" "1"
+    WriteRegStr HKLM "Software\Mosquitto" "InstallDir" "$INSTDIR"
+
+    WriteRegExpandStr ${env_hklm} MOSQUITTO_DIR "$INSTDIR\etc"
+    SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
+
+    ; Render mosquitto.conf and generate dynamic-security.json + initial password
+    nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\setup.ps1" -InstallDir "$INSTDIR"'
+    Pop $0
+    ${If} $0 != 0
+        MessageBox MB_ICONEXCLAMATION|MB_OK "初始化配置失败（退出码 $0）。请检查 $INSTDIR\scripts\setup.ps1 后重试。"
+    ${EndIf}
+
+    ; Register Windows service (automatic start) and start it
+    ExecWait '"$INSTDIR\bin\mosquitto.exe" install' $0
+    ExecWait 'sc start mosquitto' $0
+
+    ; Start the taskbar tray status/control application at logon.
+    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray" '"$INSTDIR\bin\mosquitto_tray.exe"'
+    Exec '"$INSTDIR\bin\mosquitto_tray.exe"'
+
+    ${If} ${FileExists} "$INSTDIR\etc\initial-admin-password.txt"
+        MessageBox MB_ICONINFORMATION|MB_OK "安装完成！$\r$\n$\r$\n管理后台：http://<服务器IP>:9883/$\r$\nWebSocket：ws://<服务器IP>:9001/mqtt$\r$\n初始管理员用户名：admin$\r$\n初始密码请查看：$INSTDIR\etc\initial-admin-password.txt$\r$\n$\r$\n首次登录后请立即修改密码并删除该文件。"
+    ${EndIf}
+SectionEnd
+
+Section "Uninstall"
+    ExecWait 'taskkill /IM mosquitto_tray.exe /F'
+    ExecWait 'sc stop mosquitto'
+    Sleep 1500
+    ExecWait '"$INSTDIR\bin\mosquitto.exe" uninstall'
+    Sleep 1000
+    ExecWait 'sc delete mosquitto'
+    DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray"
+    DeleteRegValue ${env_hklm} MOSQUITTO_DIR
+    SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
+    DeleteRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\Mosquitto"
+    DeleteRegKey HKLM "Software\Mosquitto"
+    RMDir /r "$INSTDIR"
+SectionEnd
+
+LangString DESC_SecInstall ${LANG_SIMPCHINESE} "Mosquitto Broker、客户端工具、动态安全插件、Web 管理后台与 Windows 自动启动服务。"
+LangString DESC_SecVCRed ${LANG_SIMPCHINESE} "安装 Visual C++ 运行库，确保 Mosquitto 可以在干净的 Windows 10/11 系统中运行。"
+LangString DESC_SecInstall ${LANG_ENGLISH} "Mosquitto broker, client tools, dynamic security plugin, Chinese web admin console and automatic Windows service."
+LangString DESC_SecVCRed ${LANG_ENGLISH} "Install the Visual C++ Redistributable runtime."
+
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecInstall} $(DESC_SecInstall)
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecVCRed} $(DESC_SecVCRed)
+!insertmacro MUI_FUNCTION_DESCRIPTION_END

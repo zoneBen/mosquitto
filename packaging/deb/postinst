@@ -1,0 +1,17 @@
+#!/bin/sh
+set -e
+
+APP_DIR=/opt/apps/mosquitto
+
+if [ "$1" = "configure" ]; then
+    if [ -x "$APP_DIR/bin/mosquitto-setup.sh" ]; then
+        "$APP_DIR/bin/mosquitto-setup.sh"
+    fi
+    if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+        systemctl enable mosquitto.service >/dev/null 2>&1 || true
+        systemctl restart mosquitto.service >/dev/null 2>&1 || true
+    fi
+fi
+
+exit 0

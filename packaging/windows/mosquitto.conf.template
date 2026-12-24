@@ -1,0 +1,31 @@
+# Mosquitto MQTT Broker 默认配置文件（Windows）
+# 安装目录通过 __INSTALL_DIR__ 占位符在安装时替换
+
+per_listener_settings false
+allow_anonymous false
+
+persistence true
+persistence_location __INSTALL_DIR__/data/
+autosave_interval 300
+
+log_dest file __INSTALL_DIR__/logs/mosquitto.log
+log_dest console
+log_type error
+log_type warning
+log_type notice
+log_type information
+
+pid_file __INSTALL_DIR__/run/mosquitto.pid
+
+listener 1883 0.0.0.0
+protocol mqtt
+
+listener 9001 0.0.0.0
+protocol websockets
+
+listener 9883 0.0.0.0
+protocol http_api
+http_dir __INSTALL_DIR__/admin
+
+plugin __INSTALL_DIR__/bin/mosquitto_dynamic_security.dll
+plugin_opt_config_file __INSTALL_DIR__/etc/dynamic-security.json

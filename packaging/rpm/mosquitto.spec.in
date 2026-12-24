@@ -1,0 +1,72 @@
+Name: mosquitto
+Version: @VERSION@
+Release: 1
+Summary: Eclipse Mosquitto MQTT Broker with Chinese web admin console
+License: EPL-2.0 OR BSD-3-Clause
+URL: https://mosquitto.org/
+AutoReqProv: no
+Requires: glibc >= 2.17
+Requires: shadow-utils
+Requires: /bin/sh
+
+%description
+Eclipse Mosquitto is an open source MQTT broker. This package includes the
+Mosquitto broker, client utilities, dynamic-security plugin, built-in
+WebSocket support and a Chinese web administration console. All default
+runtime, configuration, log and data directories are installed under
+/opt/apps/mosquitto.
+
+%prep
+
+%build
+
+%install
+rm -rf %{buildroot}
+mkdir -p %{buildroot}
+cp -a @STAGE@/opt %{buildroot}/
+mkdir -p %{buildroot}/usr/lib/systemd/system
+install -m 0644 @STAGE@/usr/lib/systemd/system/mosquitto.service %{buildroot}/usr/lib/systemd/system/mosquitto.service
+
+%post
+if [ -x /opt/apps/mosquitto/bin/mosquitto-setup.sh ]; then
+    /opt/apps/mosquitto/bin/mosquitto-setup.sh || true
+fi
+if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload >/dev/null 2>&1 || true
+    systemctl enable mosquitto.service >/dev/null 2>&1 || true
+    systemctl restart mosquitto.service >/dev/null 2>&1 || true
+fi
+
+%preun
+if [ "$1" = "0" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl stop mosquitto.service >/dev/null 2>&1 || true
+        systemctl disable mosquitto.service >/dev/null 2>&1 || true
+    fi
+fi
+
+%postun
+if [ "$1" = "0" ]; then
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    rm -rf /opt/apps/mosquitto
+    userdel mosquitto >/dev/null 2>&1 || true
+fi
+
+%files
+%defattr(-,root,root,-)
+%dir /opt/apps
+%dir /opt/apps/mosquitto
+/opt/apps/mosquitto/bin
+/opt/apps/mosquitto/lib
+/opt/apps/mosquitto/admin
+/opt/apps/mosquitto/docs
+%dir /opt/apps/mosquitto/etc
+%config(noreplace) /opt/apps/mosquitto/etc/mosquitto.conf
+%dir /opt/apps/mosquitto/etc/examples
+/opt/apps/mosquitto/etc/examples/*
+%dir /opt/apps/mosquitto/logs
+%dir /opt/apps/mosquitto/data
+%dir /opt/apps/mosquitto/run
+/usr/lib/systemd/system/mosquitto.service

@@ -1,0 +1,23 @@
+[Unit]
+Description=Eclipse Mosquitto MQTT Broker
+Documentation=https://mosquitto.org/man/mosquitto-8.html
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mosquitto
+Group=mosquitto
+ExecStart=/opt/apps/mosquitto/bin/mosquitto -c /opt/apps/mosquitto/etc/mosquitto.conf
+ExecReload=/bin/kill -HUP $MAINPID
+PIDFile=/opt/apps/mosquitto/run/mosquitto.pid
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+TimeoutStopSec=20
+KillMode=mixed
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

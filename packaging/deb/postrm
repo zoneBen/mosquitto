@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+
+APP_DIR=/opt/apps/mosquitto
+
+if [ "$1" = "purge" ]; then
+    if command -v systemctl >/dev/null 2>&1 && [ -d /run/systemd/system ]; then
+        systemctl stop mosquitto.service >/dev/null 2>&1 || true
+        systemctl disable mosquitto.service >/dev/null 2>&1 || true
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    rm -rf "$APP_DIR"
+    if getent passwd mosquitto >/dev/null 2>&1; then
+        home=$(getent passwd mosquitto | cut -d: -f6)
+        if [ "$home" = "$APP_DIR" ]; then
+            userdel mosquitto >/dev/null 2>&1 || true
+        fi
+    fi
+fi
+
+exit 0

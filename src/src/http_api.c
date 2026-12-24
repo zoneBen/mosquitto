@@ -285,10 +285,61 @@ static void http_file_free_cb(void *cls)
 }
 
 
+static const char *http_api__content_type(const char *filename)
+{
+	const char *ext;
+
+	if(!filename){
+		return "application/octet-stream";
+	}
+	ext = strrchr(filename, '.');
+	if(!ext){
+		return "application/octet-stream";
+	}
+	ext++;
+
+	if(!strcasecmp(ext, "html") || !strcasecmp(ext, "htm")){
+		return "text/html; charset=utf-8";
+	}else if(!strcasecmp(ext, "js") || !strcasecmp(ext, "mjs")){
+		return "text/javascript; charset=utf-8";
+	}else if(!strcasecmp(ext, "css")){
+		return "text/css; charset=utf-8";
+	}else if(!strcasecmp(ext, "json")){
+		return "application/json; charset=utf-8";
+	}else if(!strcasecmp(ext, "svg")){
+		return "image/svg+xml";
+	}else if(!strcasecmp(ext, "png")){
+		return "image/png";
+	}else if(!strcasecmp(ext, "jpg") || !strcasecmp(ext, "jpeg")){
+		return "image/jpeg";
+	}else if(!strcasecmp(ext, "gif")){
+		return "image/gif";
+	}else if(!strcasecmp(ext, "ico")){
+		return "image/x-icon";
+	}else if(!strcasecmp(ext, "woff")){
+		return "font/woff";
+	}else if(!strcasecmp(ext, "woff2")){
+		return "font/woff2";
+	}else if(!strcasecmp(ext, "ttf")){
+		return "font/ttf";
+	}else if(!strcasecmp(ext, "txt")){
+		return "text/plain; charset=utf-8";
+	}else if(!strcasecmp(ext, "map")){
+		return "application/json; charset=utf-8";
+	}else if(!strcasecmp(ext, "webmanifest")){
+		return "application/manifest+json";
+	}else if(!strcasecmp(ext, "wasm")){
+		return "application/wasm";
+	}
+	return "application/octet-stream";
+}
+
+
 static enum MHD_Result http_api__process_file(struct mosquitto__listener *listener, struct MHD_Connection *connection, const char *url)
 {
 	int error_code = MHD_HTTP_INTERNAL_SERVER_ERROR;
 	char *canonical_filename;
+	const char *content_type;
 
 	if(!listener || !listener->http_dir){
 		http_api__send_error_response(connection, "Not found.\n", 404);
@@ -301,6 +352,7 @@ static enum MHD_Result http_api__process_file(struct mosquitto__listener *listen
 		return MHD_YES;
 	}
 
+	content_type = http_api__content_type(canonical_filename);
 	FILE *fptr = fopen(canonical_filename, "rb");
 	mosquitto_FREE(canonical_filename);
 	if(!fptr){
@@ -329,6 +381,13 @@ static enum MHD_Result http_api__process_file(struct mosquitto__listener *listen
 			http_file_read_cb,
 			fptr,
 			http_file_free_cb);
+	if(!response){
+		fclose(fptr);
+		http_api__send_error_response(connection, "Internal server error.\n", 500);
+		return MHD_YES;
+	}
+	MHD_add_response_header(response, "Content-Type", content_type);
+	MHD_add_response_header(response, "Cache-Control", "no-cache");
 
 	enum MHD_Result ret = MHD_queue_response(connection, 200, response);
 	MHD_destroy_response(response);
@@ -399,13 +458,16 @@ static enum MHD_Result http_api_handler(void *cls, struct MHD_Connection
 		return ret;
 	}
 
-	if(check_access(listener, connection, url) != MOSQ_ERR_SUCCESS){
-		return MHD_YES;
-	}
-
 	if(!strncasecmp(url, "/api/", strlen("/api/"))){
+		/* API endpoints require authentication and ACL permission. */
+		if(check_access(listener, connection, url) != MOSQ_ERR_SUCCESS){
+			return MHD_YES;
+		}
 		return http_api__process_api(connection, url);
 	}else{
+		/* Static web assets (admin console, login page) are served without
+		 * HTTP Basic authentication. The console authenticates itself against
+		 * the broker over MQTT/WebSocket. */
 		return http_api__process_file(listener, connection, url);
 	}
 }
