@@ -28,7 +28,7 @@ Contributors:
 /* libmicrohttpd < 0.9.71 uses int as the callback/result type, newer versions
  * use HTTP_MHD_RESULT. Keep the source compatible with both. */
 #if defined(MHD_VERSION) && MHD_VERSION >= 0x00097002
-#  define HTTP_MHD_RESULT HTTP_MHD_RESULT
+#  define HTTP_MHD_RESULT enum MHD_Result
 #else
 #  define HTTP_MHD_RESULT int
 #endif
