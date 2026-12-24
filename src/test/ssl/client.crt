@@ -1,0 +1,82 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number: 4 (0x4)
+        Signature Algorithm: sha256WithRSAEncryption
+        Issuer: C=GB, ST=Derbyshire, O=Mosquitto Project, OU=Testing, CN=Signing CA
+        Validity
+            Not Before: Nov  5 10:49:41 2026 GMT
+            Not After : Nov  4 10:49:41 2031 GMT
+        Subject: C=GB, ST=Nottinghamshire, L=Nottingham, O=Server, OU=Production, CN=test client
+        Subject Public Key Info:
+            Public Key Algorithm: rsaEncryption
+                Public-Key: (2048 bit)
+                Modulus:
+                    00:cd:a7:63:c0:06:d5:7e:8e:77:76:3b:bd:09:ad:
+                    c2:8f:d0:18:87:ff:1e:ce:9f:bc:1a:e8:1d:0d:11:
+                    2e:27:99:67:95:9e:43:de:f3:3a:df:78:95:62:18:
+                    85:3f:41:7e:0a:16:43:8e:d7:65:b6:4e:dd:f6:03:
+                    f0:c5:07:4a:a5:cd:4d:3f:65:18:d7:36:98:b6:e8:
+                    c6:a6:d0:84:7a:13:a8:b4:cb:ab:94:14:aa:e2:46:
+                    ae:a3:55:9c:c8:b5:ca:8a:7f:3e:be:c7:be:b3:fa:
+                    b7:7c:c9:b7:0f:53:ee:d9:06:41:0b:51:7f:ad:18:
+                    8c:cc:d5:26:57:68:e9:fe:59:fd:99:57:c0:69:ef:
+                    81:6c:ce:ad:be:49:cc:c7:7f:fb:81:c6:77:71:01:
+                    76:4b:43:ba:da:34:5c:2a:d0:51:58:df:7d:45:06:
+                    25:99:9b:65:b9:de:d4:7b:0c:7f:6a:ae:d9:48:2f:
+                    bb:bc:aa:ef:88:2b:ab:17:f0:21:ab:ac:c2:bf:36:
+                    58:c9:b6:4b:6f:78:53:f8:9c:73:0b:d1:d6:11:57:
+                    44:f3:5d:f4:1e:60:3e:b8:6d:40:c6:4f:e1:1a:bd:
+                    99:57:26:af:ba:ee:e6:9a:b4:6f:06:54:ee:14:11:
+                    2b:bb:e2:a5:8b:a2:43:0f:c7:99:5f:17:c5:b9:49:
+                    21:c5
+                Exponent: 65537 (0x10001)
+        X509v3 extensions:
+            X509v3 Basic Constraints: critical
+                CA:FALSE
+            Netscape Comment: 
+                OpenSSL Generated Certificate
+            X509v3 Subject Key Identifier: 
+                AC:B2:D8:9F:0C:F0:E4:58:FF:E9:FC:1A:B4:99:B0:D5:29:44:F1:3B
+            X509v3 Authority Key Identifier: 
+                03:1A:74:10:8B:51:48:DB:E7:9F:BD:33:C3:0D:FB:D2:C1:AC:22:75
+    Signature Algorithm: sha256WithRSAEncryption
+    Signature Value:
+        16:a9:41:f0:c5:05:bd:c2:7c:68:52:24:24:21:a6:b4:1d:2c:
+        1b:fc:40:5e:53:ed:92:5a:9f:98:ae:9d:08:ec:91:2d:75:6f:
+        f5:7c:15:6c:98:d7:bb:c0:02:26:3a:b8:16:98:58:03:91:38:
+        3b:04:87:75:79:bd:d9:51:74:b2:ec:16:a1:f9:59:a2:6b:45:
+        4c:e0:c6:b5:3e:80:4a:cd:46:fb:74:8e:b5:a6:b9:ae:3f:f6:
+        b0:82:71:7e:f4:3d:5c:a1:04:9e:7b:95:22:c2:0c:34:25:cb:
+        66:49:2e:81:f3:b8:ce:41:7d:20:ac:93:55:12:5e:3c:16:50:
+        15:8c:6c:df:76:2e:92:a3:1b:66:46:5f:1a:1c:1b:23:24:96:
+        5a:ca:49:4b:cc:ec:9c:df:0e:33:61:fb:3a:c7:04:2f:53:2c:
+        a8:68:e4:b4:f1:f4:67:a1:26:e0:56:ba:d1:bd:54:1c:2e:ee:
+        b1:47:36:2e:ae:7e:4d:07:68:f4:16:5a:1c:05:00:c2:01:b0:
+        58:51:da:cf:6e:d0:ee:10:85:a0:c6:2e:a6:4a:de:0e:b7:f1:
+        52:42:e6:6f:f7:ff:6e:bd:c2:c0:08:08:18:42:be:73:a9:5e:
+        ea:66:e3:be:9e:9c:00:3a:d3:48:d5:4a:4f:0f:40:1c:8c:f9:
+        60:1d:4a:f2
+-----BEGIN CERTIFICATE-----
+MIID1jCCAr6gAwIBAgIBBDANBgkqhkiG9w0BAQsFADBlMQswCQYDVQQGEwJHQjET
+MBEGA1UECAwKRGVyYnlzaGlyZTEaMBgGA1UECgwRTW9zcXVpdHRvIFByb2plY3Qx
+EDAOBgNVBAsMB1Rlc3RpbmcxEzARBgNVBAMMClNpZ25pbmcgQ0EwHhcNMjYxMTA1
+MTA0OTQxWhcNMzExMTA0MTA0OTQxWjB4MQswCQYDVQQGEwJHQjEYMBYGA1UECAwP
+Tm90dGluZ2hhbXNoaXJlMRMwEQYDVQQHDApOb3R0aW5naGFtMQ8wDQYDVQQKDAZT
+ZXJ2ZXIxEzARBgNVBAsMClByb2R1Y3Rpb24xFDASBgNVBAMMC3Rlc3QgY2xpZW50
+MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzadjwAbVfo53dju9Ca3C
+j9AYh/8ezp+8GugdDREuJ5lnlZ5D3vM633iVYhiFP0F+ChZDjtdltk7d9gPwxQdK
+pc1NP2UY1zaYtujGptCEehOotMurlBSq4kauo1WcyLXKin8+vse+s/q3fMm3D1Pu
+2QZBC1F/rRiMzNUmV2jp/ln9mVfAae+BbM6tvknMx3/7gcZ3cQF2S0O62jRcKtBR
+WN99RQYlmZtlud7Uewx/aq7ZSC+7vKrviCurF/Ahq6zCvzZYybZLb3hT+JxzC9HW
+EVdE8130HmA+uG1Axk/hGr2ZVyavuu7mmrRvBlTuFBEru+Kli6JDD8eZXxfFuUkh
+xQIDAQABo34wfDAMBgNVHRMBAf8EAjAAMCwGCWCGSAGG+EIBDQQfFh1PcGVuU1NM
+IEdlbmVyYXRlZCBDZXJ0aWZpY2F0ZTAdBgNVHQ4EFgQUrLLYnwzw5Fj/6fwatJmw
+1SlE8TswHwYDVR0jBBgwFoAUAxp0EItRSNvnn70zww370sGsInUwDQYJKoZIhvcN
+AQELBQADggEBABapQfDFBb3CfGhSJCQhprQdLBv8QF5T7ZJan5iunQjskS11b/V8
+FWyY17vAAiY6uBaYWAORODsEh3V5vdlRdLLsFqH5WaJrRUzgxrU+gErNRvt0jrWm
+ua4/9rCCcX70PVyhBJ57lSLCDDQly2ZJLoHzuM5BfSCsk1USXjwWUBWMbN92LpKj
+G2ZGXxocGyMkllrKSUvM7JzfDjNh+zrHBC9TLKho5LTx9GehJuBWutG9VBwu7rFH
+Ni6ufk0HaPQWWhwFAMIBsFhR2s9u0O4QhaDGLqZK3g638VJC5m/3/269wsAICBhC
+vnOpXupm476enAA600jVSk8PQByM+WAdSvI=
+-----END CERTIFICATE-----

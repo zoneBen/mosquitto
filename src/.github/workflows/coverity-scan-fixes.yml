@@ -1,0 +1,63 @@
+name: Coverity Scan fixes branch on a weekly basis
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7 3 * * 3"
+
+permissions:
+  contents: read
+
+jobs:
+  coverity:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      with:
+        ref: fixes
+
+    - name: Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y \
+            cmake \
+            docbook-xsl \
+            g++ \
+            gcc \
+            google-mock \
+            googletest \
+            lcov \
+            libc-ares-dev \
+            libcjson-dev \
+            libcjson1 \
+            libcunit1-dev \
+            libedit-dev \
+            libeditreadline-dev \
+            libgmock-dev \
+            libgtest-dev \
+            libmicrohttpd-dev \
+            libsqlite3-dev \
+            libssl-dev \
+            libwrap0-dev \
+            microsocks \
+            pkgconf \
+            python3-all \
+            python3-paho-mqtt \
+            python3-psutil \
+            uthash-dev \
+            xsltproc
+
+    - run: cmake -E make_directory build
+    - run: |
+        cmake \
+          -DCMAKE_BUILD_TYPE=Debug \
+          -S . \
+          -B build
+
+    - uses: vapier/coverity-scan-action@8fe7b0af23cbbd4eced5f63dcd2384640eaa5d49 # v1.10.0
+      with:
+        build_language: 'cxx'
+        project: "eclipse/mosquitto"
+        token: ${{ secrets.COVERITY_SCAN_TOKEN }}
+        email: ${{ secrets.COVERITY_SCAN_EMAIL }}
+        command: "make -C ${{ github.workspace }}/build -j$(nproc)"

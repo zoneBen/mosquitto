@@ -1,0 +1,128 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - fixes
+      - develop
+      - release/*
+    tags:
+      - 'v[0-9]+.*'
+  pull_request:
+    branches:
+      - master
+      - fixes
+      - develop
+      - release/*
+
+permissions:
+  contents: read
+
+env:
+  # Customize the CMake build type here (Release, Debug, RelWithDebInfo, etc.)
+  BUILD_TYPE: Release
+
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    strategy:
+      matrix:
+        arch: [x86, x64]
+        include:
+          - arch: x86
+            buildloc: build
+            nsis: mosquitto.nsi
+            platform: WIN32
+            programfiles: "Program Files (x86)"
+            triplet: x86-windows
+          - arch: x64
+            buildloc: build64
+            nsis: mosquitto64.nsi
+            platform: x64
+            programfiles: "Program Files"
+            triplet: x64-windows-release
+
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
+        with:
+          arch: ${{ matrix.arch }}
+
+      - name: Install sccache
+        run: |
+          choco install sccache -y
+          echo "SCCACHE_DIR=${{ github.workspace }}\sccache" >> $env:GITHUB_ENV
+
+      - name: Restore sccache
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ${{ github.workspace }}\sccache
+          key: ${{ runner.os }}-${{ matrix.arch }}-windows-sccache
+
+      - name: Start sccache
+        run: sccache --start-server
+
+      - name: vcpkg build
+        uses: johnwason/vcpkg-action@ff71808de10afc0e3160fd079353c69ba0d7dd60 # v7.0.0
+        id: vcpkg
+        with:
+          manifest-dir: ${{ github.workspace }}
+          triplet: ${{ matrix.triplet }}
+          token: ${{ github.token }}
+          cache-key: ${{ matrix.arch }}
+          vcpkg-subdir: vcpkg-${{ matrix.arch }}
+
+      - name: Configure CMake
+        run: |
+          cmake `
+            -G "Ninja Multi-Config" `
+            -B ${{github.workspace}}/${{ matrix.buildloc }} `
+            -DCMAKE_BUILD_TYPE=${{env.BUILD_TYPE}} `
+            -DCMAKE_TOOLCHAIN_FILE=${{ github.workspace }}/vcpkg-${{ matrix.arch }}/scripts/buildsystems/vcpkg.cmake `
+            -DHTTP_API_DIR="C:\\${{ matrix.programfiles }}\\Mosquitto\\dashboard" `
+            -DVCPKG_MANIFEST_MODE=ON `
+            -DVCPKG_TARGET_TRIPLET=${{ matrix.triplet }} `
+            -DWITH_HTTP_API=ON `
+            -DWITH_WEBSOCKETS=ON `
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache `
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache `
+            -DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT=Embedded
+
+      - name: Build
+        run: cmake --build ${{github.workspace}}/${{ matrix.buildloc }} --config ${{env.BUILD_TYPE}}
+
+      - name: Report sccache stats
+        run: sccache --show-stats
+
+      - uses: suisei-cn/actions-download-file@9f75b8c2dad5ccced7509c44a3b881c5613abde2 # v1.6.1
+        id: vcredist
+        name: Download VC redistributable
+        with:
+          url: https://aka.ms/vs/17/release/vc_redist.${{ matrix.arch }}.exe
+          target: ${{github.workspace}}/installer/
+
+      - name: Installer
+        uses: joncloud/makensis-action@971ef20f43e4f9f3af2c7f276cb7348d033da1cd # v5.0
+        with:
+          script-file: ${{github.workspace}}/installer/${{ matrix.nsis }}
+
+      - name: Upload installer to artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: installer${{ matrix.arch }}
+          path: ${{ github.workspace }}/installer/mosquitto*.exe
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.13'
+          cache: 'pip' # caching pip dependencies
+      - run: pip install -r requirements.txt
+
+      - name: Tests
+        run: ctest --timeout 60 --test-dir ${{ github.workspace }}/${{ matrix.buildloc }} -C ${{ env.BUILD_TYPE }} --output-on-failure --repeat until-pass:5 -j20 --resource-spec-file ../test/resource.json
