@@ -85,6 +85,9 @@ void __stdcall service_main(DWORD dwArgc, LPTSTR *lpszArgv)
 	char **argv;
 	int argc = 1;
 	char conf_path[MAX_PATH + 20];
+	char exe_path[MAX_PATH];
+	char *slash;
+	DWORD glen;
 	int rc;
 	char *name;
 	char env_name[MAX_PATH];
@@ -110,12 +113,38 @@ void __stdcall service_main(DWORD dwArgc, LPTSTR *lpszArgv)
 	if(service_handle){
 		memset(conf_path, 0, sizeof(conf_path));
 		rc = GetEnvironmentVariable(env_name, conf_path, MAX_PATH);
-		if(!rc || rc == MAX_PATH){
+		if(rc > 0 && rc < MAX_PATH){
+			if((size_t)rc + strlen("\\mosquitto.conf") < sizeof(conf_path)){
+				strcat(conf_path, "\\mosquitto.conf");
+			}else{
+				conf_path[0] = '\0';
+			}
+			if(conf_path[0] && GetFileAttributesA(conf_path) == INVALID_FILE_ATTRIBUTES){
+				/* Environment variable may not yet be visible to the SCM; use fallback. */
+				conf_path[0] = '\0';
+			}
+		}else{
+			conf_path[0] = '\0';
+		}
+		if(conf_path[0] == '\0'){
+			/* Fallback: <exe_dir>\..\etc\mosquitto.conf */
+			glen = GetModuleFileNameA(NULL, exe_path, MAX_PATH);
+			if(glen > 0 && glen < MAX_PATH){
+				slash = strrchr(exe_path, '\\');
+				if(slash){
+					*slash = '\0';
+					snprintf(conf_path, sizeof(conf_path), "%s\\..\\etc\\mosquitto.conf", exe_path);
+					if(GetFileAttributesA(conf_path) == INVALID_FILE_ATTRIBUTES){
+						conf_path[0] = '\0';
+					}
+				}
+			}
+		}
+		if(conf_path[0] == '\0'){
 			service_status.dwCurrentState = SERVICE_STOPPED;
 			SetServiceStatus(service_handle, &service_status);
 			return;
 		}
-		strcat(conf_path, "\\mosquitto.conf");
 
 		argv = mosquitto_malloc(sizeof(char *)*3);
 		argv[0] = name;

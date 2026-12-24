@@ -9,7 +9,6 @@ persistence_location __INSTALL_DIR__/data/
 autosave_interval 300
 
 log_dest file __INSTALL_DIR__/logs/mosquitto.log
-log_dest console
 log_type error
 log_type warning
 log_type notice
