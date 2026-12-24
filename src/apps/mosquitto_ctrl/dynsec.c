@@ -701,7 +701,7 @@ static cJSON *init_add_anonymous_group(void)
 
 static cJSON *init_create(const char *username, const char *password, const char *rolename)
 {
-	cJSON *tree, *j_clients, *j_client, *j_roles, *j_role, *j_groups, *j_group;
+	cJSON *tree, *j_clients, *j_client, *j_roles, *j_role, *j_groups, *j_group, *j_default_access;
 
 	tree = cJSON_CreateObject();
 	if(tree == NULL){
