@@ -44,6 +44,8 @@ if (-not (Test-Path $dynsec)) {
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dynsec)) {
         throw "初始化 dynamic-security.json 失败（mosquitto_ctrl 退出码 $LASTEXITCODE）"
     }
+    # 让 LocalSystem 服务与管理员组可以读写动态安全配置
+    & icacls.exe $dynsec /grant '*S-1-5-18:F' '*S-1-5-32-544:F' | Out-Null
 
     $text = @"
 Mosquitto 管理后台初始账号信息

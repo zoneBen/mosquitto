@@ -83,7 +83,7 @@ FILE *mosquitto_fopen(const char *path, const char *mode, bool restrict_read)
 		if(restrict_read){
 			HANDLE hfile;
 			SECURITY_ATTRIBUTES sec;
-			EXPLICIT_ACCESS_A ea;
+			EXPLICIT_ACCESS_A ea[3];
 			PACL pacl = NULL;
 			char username[UNLEN + 1];
 			DWORD ulen = UNLEN;
@@ -92,6 +92,10 @@ FILE *mosquitto_fopen(const char *path, const char *mode, bool restrict_read)
 			DWORD dwShareMode;
 			int fd;
 			FILE *fptr;
+			SID_IDENTIFIER_AUTHORITY nt_authority = SECURITY_NT_AUTHORITY;
+			PSID system_sid = NULL;
+			PSID admins_sid = NULL;
+			ULONG ea_count = 1;
 
 			switch(mode[0]){
 				case 'a':
@@ -119,10 +123,34 @@ FILE *mosquitto_fopen(const char *path, const char *mode, bool restrict_read)
 			if(!InitializeSecurityDescriptor(&sd, SECURITY_DESCRIPTOR_REVISION)){
 				return NULL;
 			}
-			BuildExplicitAccessWithNameA(&ea, username, GENERIC_ALL, SET_ACCESS, NO_INHERITANCE);
-			if(SetEntriesInAclA(1, &ea, NULL, &pacl) != ERROR_SUCCESS){
+			memset(ea, 0, sizeof(ea));
+			BuildExplicitAccessWithNameA(&ea[0], username, GENERIC_ALL, SET_ACCESS, NO_INHERITANCE);
+			/* Also grant SYSTEM and Administrators full access so that files
+			 * created by an elevated installer remain accessible to the
+			 * Windows service (LocalSystem) and to administrators. */
+			if(AllocateAndInitializeSid(&nt_authority, 1, SECURITY_LOCAL_SYSTEM_RID,
+						0, 0, 0, 0, 0, 0, 0, &system_sid) == TRUE){
+				BuildTrusteeWithSidA(&ea[1].Trustee, system_sid);
+				ea[1].grfAccessPermissions = GENERIC_ALL;
+				ea[1].grfAccessMode = SET_ACCESS;
+				ea[1].grfInheritance = NO_INHERITANCE;
+				ea_count = 2;
+				if(AllocateAndInitializeSid(&nt_authority, 2, SECURITY_BUILTIN_DOMAIN_RID,
+							DOMAIN_ALIAS_RID_ADMINS, 0, 0, 0, 0, 0, 0, &admins_sid) == TRUE){
+					BuildTrusteeWithSidA(&ea[2].Trustee, admins_sid);
+					ea[2].grfAccessPermissions = GENERIC_ALL;
+					ea[2].grfAccessMode = SET_ACCESS;
+					ea[2].grfInheritance = NO_INHERITANCE;
+					ea_count = 3;
+				}
+			}
+			if(SetEntriesInAclA(ea_count, ea, NULL, &pacl) != ERROR_SUCCESS){
+				if(system_sid) FreeSid(system_sid);
+				if(admins_sid) FreeSid(admins_sid);
 				return NULL;
 			}
+			if(system_sid) FreeSid(system_sid);
+			if(admins_sid) FreeSid(admins_sid);
 			if(!SetSecurityDescriptorDacl(&sd, TRUE, pacl, FALSE)){
 				LocalFree(pacl);
 				return NULL;
