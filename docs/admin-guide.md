@@ -1,4 +1,6 @@
-# Mosquitto 中文管理后台使用说明
+# Mosquitto 集成版 v1.0.0 中文管理后台使用说明
+
+> 集成程序独立版本：v1.0.0；底层 Broker 基于 Eclipse Mosquitto 2.1.4。
 
 ## 1. 访问方式
 

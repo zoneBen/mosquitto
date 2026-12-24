@@ -1,7 +1,7 @@
 // Broker overview dashboard.
 
 import { state } from '../store.js';
-import { escapeHtml, formatNumber } from '../util.js';
+import { escapeHtml, formatNumber, APP_VERSION } from '../util.js';
 
 const PROTOCOL_LABELS = {
   mqtt: 'MQTT',
@@ -72,9 +72,9 @@ export async function render(container) {
           </div>
         </div>
         <div class="hero-version">
-          <div class="hero-version-label">Broker 版本</div>
-          <div class="hero-version-value">${escapeHtml(state.http.version || '2.1.4')}</div>
-          <div class="hero-version-sub">HTTP API / WebSocket 已启用</div>
+          <div class="hero-version-label">集成版版本</div>
+          <div class="hero-version-value">${escapeHtml(APP_VERSION)}</div>
+          <div class="hero-version-sub">基于 Mosquitto ${escapeHtml(state.http.version || '2.1.4')}</div>
         </div>
       </div>
 

@@ -3,13 +3,15 @@
 # container. Invoked by .github/workflows/release.yml, but can also be run
 # manually inside an appropriate container:
 #
-#   PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=2.1.4 build.sh
+#   PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=1.0.0 build.sh
 #
 set -euo pipefail
 
 PACKAGE_TYPE="${PACKAGE_TYPE:?PACKAGE_TYPE is required (deb|rpm|targz)}"
 TARGET_ARCH="${TARGET_ARCH:-$(uname -m)}"
-APP_VERSION="${APP_VERSION:-2.1.4}"
+APP_VERSION="${APP_VERSION:-1.0.0}"
+MOSQUITTO_VERSION="$(sed -n 's/^VERSION=//p' "${WORKSPACE:-/workspace}/src/config.mk" 2>/dev/null | head -n 1 | tr -d '\r')"
+MOSQUITTO_VERSION="${MOSQUITTO_VERSION:-2.1.4}"
 WORKSPACE="${WORKSPACE:-/workspace}"
 APP_NAME=mosquitto
 PREFIX="/opt/apps/${APP_NAME}"
@@ -151,11 +153,11 @@ install_microhttpd() {
 # Mosquitto build
 # ---------------------------------------------------------------------------
 build_mosquitto() {
-    log "Building Mosquitto ${APP_VERSION} for ${TARGET_ARCH}"
+    log "Building Mosquitto ${MOSQUITTO_VERSION} for ${TARGET_ARCH} (integrated package ${APP_VERSION})"
     cd "$WORKSPACE/src"
     make clean >/dev/null 2>&1 || true
     make -j"$JOBS" \
-        VERSION="$APP_VERSION" \
+        VERSION="$MOSQUITTO_VERSION" \
         prefix="$PREFIX" \
         libdir="$PREFIX/lib" \
         WITH_DOCS=no \
@@ -304,7 +306,7 @@ create_targz() {
     install -m 0755 "$WORKSPACE/packaging/linux/install.sh" "$pkgdir/install.sh"
     install -m 0755 "$WORKSPACE/packaging/linux/uninstall.sh" "$pkgdir/uninstall.sh"
     cat > "$pkgdir/README.txt" <<EOF
-Mosquitto ${APP_VERSION} (${TARGET_ARCH}) 通用安装包
+Mosquitto 集成版 ${APP_VERSION}（基于 Mosquitto ${MOSQUITTO_VERSION}，${TARGET_ARCH}）通用安装包
 
 安装：sudo ./install.sh
 卸载：sudo ./uninstall.sh
@@ -338,11 +340,11 @@ Architecture: ${deb_arch}
 Depends: libc6 (>= 2.27), passwd
 Maintainer: Mosquitto Packaging <packaging@localhost>
 Installed-Size: ${size}
-Description: Eclipse Mosquitto MQTT Broker with Chinese web admin console
- Mosquitto is an open source MQTT broker. This package includes the broker,
- client utilities, dynamic-security plugin, built-in WebSocket support and
- a Chinese web administration console. Default runtime, configuration, log
- and data directories are under /opt/apps/mosquitto.
+Description: Mosquitto MQTT Broker integrated package with Chinese web admin console
+ Integrated package version ${APP_VERSION}, based on Eclipse Mosquitto ${MOSQUITTO_VERSION}.
+ This package includes the broker, client utilities, dynamic-security plugin,
+ built-in WebSocket support and a Chinese web administration console. Default
+ runtime, configuration, log and data directories are under /opt/apps/mosquitto.
 EOF
     echo "/opt/apps/${APP_NAME}/etc/mosquitto.conf" > "$work/control/conffiles"
     install -m 0755 "$WORKSPACE/packaging/deb/postinst" "$work/control/postinst"

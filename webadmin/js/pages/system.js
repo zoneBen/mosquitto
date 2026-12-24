@@ -1,7 +1,7 @@
 // System information and current-account actions.
 
 import { state } from '../store.js';
-import { escapeHtml, formatNumber } from '../util.js';
+import { escapeHtml, formatNumber, APP_VERSION } from '../util.js';
 import { openResetPasswordModal } from './users.js';
 
 const PROTOCOL_LABELS = {
@@ -45,7 +45,11 @@ export async function render(container) {
         </div>
         <div class="info-grid">
           <div class="info-item">
-            <div class="info-label">Broker 版本</div>
+            <div class="info-label">集成版版本</div>
+            <div class="info-value">${escapeHtml(APP_VERSION)}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Broker 版本（基于 Mosquitto）</div>
             <div class="info-value">${escapeHtml(state.http.version || '2.1.4')}</div>
           </div>
           <div class="info-item">

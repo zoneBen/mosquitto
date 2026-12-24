@@ -4,17 +4,17 @@
 
 GitHub Actions 工作流位于 [`.github/workflows/release.yml`](../.github/workflows/release.yml)：
 
-- **Tag 自动触发**：推送符合 `v*` 的标签（例如 `git tag v2.1.4 && git push origin v2.1.4`）时自动构建全部安装包，并创建 GitHub Release 上传所有产物。
-- **手动触发**：在 Actions 页面选择 `Build Release Packages` → `Run workflow`，可填写版本号（默认 `2.1.4`），构建结果作为工作流 Artifacts 保存（不自动发布 Release）。
+- **Tag 自动触发**：推送符合 `v*` 的标签（例如 `git tag v1.0.0 && git push origin v1.0.0`）时自动构建全部安装包，并创建 GitHub Release 上传所有产物。
+- **手动触发**：在 Actions 页面选择 `Build Release Packages` → `Run workflow`，可填写集成程序版本号（默认 `1.0.0`），构建结果作为工作流 Artifacts 保存（不自动发布 Release）。
 
 ## 产物清单
 
 | 格式 | 架构 | 运行环境 | 产物示例 |
 |---|---|---|---|
-| deb | amd64 / arm64 / armhf(armv7) | Ubuntu 18.04 及以上（含 Debian 系） | `mosquitto_2.1.4-1_amd64.deb`、`mosquitto_2.1.4-1_arm64.deb`、`mosquitto_2.1.4-1_armhf.deb` |
-| rpm | x86_64 / aarch64 | CentOS 7 及以上（含 RHEL 系） | `mosquitto-2.1.4-1.x86_64.rpm`、`mosquitto-2.1.4-1.aarch64.rpm` |
-| tar.gz | x86_64 / aarch64 | 通用 Linux（CentOS 7+ / Ubuntu 18+） | `mosquitto-2.1.4-linux-x86_64.tar.gz`、`mosquitto-2.1.4-linux-aarch64.tar.gz` |
-| exe | x64(x86_64) | Windows 10 及以上 | `mosquitto-2.1.4-windows-x64-setup.exe` |
+| deb | amd64 / arm64 / armhf(armv7) | Ubuntu 18.04 及以上（含 Debian 系） | `mosquitto_1.0.0-1_amd64.deb`、`mosquitto_1.0.0-1_arm64.deb`、`mosquitto_1.0.0-1_armhf.deb` |
+| rpm | x86_64 / aarch64 | CentOS 7 及以上（含 RHEL 系） | `mosquitto-1.0.0-1.x86_64.rpm`、`mosquitto-1.0.0-1.aarch64.rpm` |
+| tar.gz | x86_64 / aarch64 | 通用 Linux（CentOS 7+ / Ubuntu 18+） | `mosquitto-1.0.0-linux-x86_64.tar.gz`、`mosquitto-1.0.0-linux-aarch64.tar.gz` |
+| exe | x64(x86_64) | Windows 10 及以上 | `mosquitto-1.0.0-windows-x64-setup.exe` |
 
 > 说明：需求中的 “x86” 按 x86_64（amd64/x64）构建。rpm 与 tar.gz 在 CentOS 7（glibc 2.17）容器中构建并随包携带 OpenSSL 1.1.1、cJSON、libmicrohttpd 及其依赖库，因此可同时兼容 CentOS 7+ 与 Ubuntu 18+；deb 在 Ubuntu 18.04 容器中构建，适配 Ubuntu 18.04 及以上版本。
 
@@ -40,9 +40,9 @@ GitHub Actions 工作流位于 [`.github/workflows/release.yml`](../.github/work
 ### deb（Ubuntu 18+）
 
 ```bash
-sudo apt install ./mosquitto_2.1.4-1_amd64.deb
+sudo apt install ./mosquitto_1.0.0-1_amd64.deb
 # 或
-sudo dpkg -i mosquitto_2.1.4-1_amd64.deb
+sudo dpkg -i mosquitto_1.0.0-1_amd64.deb
 sudo apt-get -f install
 ```
 
@@ -51,9 +51,9 @@ sudo apt-get -f install
 ### rpm（CentOS 7+）
 
 ```bash
-sudo rpm -ivh mosquitto-2.1.4-1.x86_64.rpm
+sudo rpm -ivh mosquitto-1.0.0-1.x86_64.rpm
 # 或
-sudo yum localinstall -y mosquitto-2.1.4-1.x86_64.rpm
+sudo yum localinstall -y mosquitto-1.0.0-1.x86_64.rpm
 ```
 
 卸载：`sudo rpm -e mosquitto`（同时清理 `/opt/apps/mosquitto` 与运行用户）。
@@ -61,8 +61,8 @@ sudo yum localinstall -y mosquitto-2.1.4-1.x86_64.rpm
 ### tar.gz（通用）
 
 ```bash
-tar -xzf mosquitto-2.1.4-linux-x86_64.tar.gz
-cd mosquitto-2.1.4-linux-x86_64
+tar -xzf mosquitto-1.0.0-linux-x86_64.tar.gz
+cd mosquitto-1.0.0-linux-x86_64
 sudo ./install.sh
 # 卸载
 sudo ./uninstall.sh
@@ -70,10 +70,10 @@ sudo ./uninstall.sh
 
 ### exe（Windows 10+）
 
-双击 `mosquitto-2.1.4-windows-x64-setup.exe` 按向导安装；也支持静默安装：
+双击 `mosquitto-1.0.0-windows-x64-setup.exe` 按向导安装；也支持静默安装：
 
 ```powershell
-mosquitto-2.1.4-windows-x64-setup.exe /S
+mosquitto-1.0.0-windows-x64-setup.exe /S
 ```
 
 安装完成后：
@@ -90,14 +90,14 @@ Linux 包（需要 Docker，在 Linux 或 Docker Desktop 环境执行）：
 
 ```bash
 # deb (amd64)
-PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=2.1.4 WORKSPACE="$PWD" \
+PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=1.0.0 WORKSPACE="$PWD" \
   docker run --rm -v "$PWD:/workspace" -w /workspace \
-  -e PACKAGE_TYPE=deb -e TARGET_ARCH=amd64 -e APP_VERSION=2.1.4 \
+  -e PACKAGE_TYPE=deb -e TARGET_ARCH=amd64 -e APP_VERSION=1.0.0 \
   ubuntu:18.04 /bin/bash /workspace/packaging/linux/build.sh
 
 # rpm / tar.gz (x86_64)
 docker run --rm -v "$PWD:/workspace" -w /workspace \
-  -e PACKAGE_TYPE=rpm -e TARGET_ARCH=x86_64 -e APP_VERSION=2.1.4 \
+  -e PACKAGE_TYPE=rpm -e TARGET_ARCH=x86_64 -e APP_VERSION=1.0.0 \
   centos:7 /bin/bash /workspace/packaging/linux/build.sh
 ```
 

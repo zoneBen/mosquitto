@@ -24,6 +24,10 @@
 #pragma comment(lib, "gdi32.lib")
 #endif
 
+#ifndef APP_VERSION_STR
+#  include "version.h"
+#endif
+
 #define TRAY_ICON_ID 1
 #define WM_TRAYICON (WM_APP + 1)
 #define TIMER_STATUS_ID 1
@@ -442,10 +446,13 @@ static void handle_command(UINT cmd)
             open_app_subdir(L"etc");
             break;
         case IDM_ABOUT:
-            MessageBoxW(NULL,
-                    L"Mosquitto 管理后台托盘程序\n\n作者：小葱\n邮箱：zh-lei@foxmail.com\n版本：2.1.4",
-                    L"关于",
-                    MB_ICONINFORMATION | MB_OK);
+            {
+                wchar_t about[512];
+                StringCchPrintfW(about, 512,
+                        L"Mosquitto 管理后台托盘程序\n\n作者：小葱\n邮箱：zh-lei@foxmail.com\n集成版版本：%hs\n基于 Mosquitto 2.1.4",
+                        APP_VERSION_STR);
+                MessageBoxW(NULL, about, L"关于", MB_ICONINFORMATION | MB_OK);
+            }
             break;
         case IDM_EXIT:
             DestroyWindow(g_app.hwnd);

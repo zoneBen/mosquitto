@@ -1,6 +1,6 @@
-# Mosquitto MQTT Broker（中文管理后台 + 多平台打包版）
+# Mosquitto 集成版 v1.0.0（中文管理后台 + 多平台打包版）
 
-基于 Eclipse Mosquitto 2.1.4 源码（位于 [`src/`](src/)），新增：
+集成程序拥有独立版本号（当前 **v1.0.0**），底层基于 Eclipse Mosquitto 2.1.4 源码（位于 [`src/`](src/)），新增：
 
 1. **中文管理后台**（[`webadmin/`](webadmin/)）
    - 通过 MQTT over WebSocket 连接 Broker，基于动态安全插件（dynsec）实现登录与鉴权

@@ -1,7 +1,7 @@
 Name: mosquitto
 Version: @VERSION@
 Release: 1
-Summary: Eclipse Mosquitto MQTT Broker with Chinese web admin console
+Summary: Mosquitto MQTT Broker integrated package @VERSION@ with Chinese web admin console
 License: EPL-2.0 OR BSD-3-Clause
 URL: https://mosquitto.org/
 AutoReqProv: no

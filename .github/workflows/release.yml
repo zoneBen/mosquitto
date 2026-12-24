@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: '版本号（例如 2.1.4）'
+        description: '集成程序版本号（例如 1.0.0）'
         required: false
-        default: '2.1.4'
+        default: '1.0.0'
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
             VERSION="${GITHUB_REF_NAME#v}"
             IS_TAG=true
           else
-            VERSION="${{ github.event.inputs.version || '2.1.4' }}"
+            VERSION="${{ github.event.inputs.version || '1.0.0' }}"
             IS_TAG=false
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
@@ -65,6 +65,7 @@ jobs:
           APP_VERSION: ${{ needs.meta.outputs.version }}
         run: |
           mkdir -p dist
+          sed -i "s/export const APP_VERSION = '.*';/export const APP_VERSION = '${APP_VERSION}';/" webadmin/js/util.js
           docker run --rm --platform ${{ matrix.platform }} \
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
@@ -133,6 +134,12 @@ jobs:
       - name: Build tray application
         shell: pwsh
         run: |
+          $ver = '${{ needs.meta.outputs.version }}'
+          Set-Content -Path "${{ github.workspace }}/packaging/windows/tray/version.h" -Encoding ASCII `
+            -Value "#ifndef MOSQUITTO_TRAY_VERSION_H`n#define MOSQUITTO_TRAY_VERSION_H`n#define APP_VERSION_STR `"$ver`"`n#endif`n"
+          (Get-Content -Raw "${{ github.workspace }}/webadmin/js/util.js") `
+            -replace "export const APP_VERSION = '.*';", "export const APP_VERSION = '$ver';" |
+            Set-Content -Path "${{ github.workspace }}/webadmin/js/util.js" -Encoding UTF8
           cl /nologo /O2 /W3 /utf-8 /DUNICODE /D_UNICODE `
             /Fo:"${{ github.workspace }}\build64\mosquitto_tray.obj" `
             "${{ github.workspace }}\packaging\windows\tray\mosquitto_tray.c" `

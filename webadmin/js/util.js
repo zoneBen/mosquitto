@@ -1,5 +1,7 @@
 // Shared helpers for the admin console.
 
+export const APP_VERSION = '1.0.0';
+
 const ERROR_TRANSLATIONS = {
   'Client not found': '用户不存在',
   'Client already exists': '用户已存在',
