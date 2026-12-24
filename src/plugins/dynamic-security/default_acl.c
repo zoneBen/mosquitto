@@ -165,3 +165,59 @@ internal_error:
 	mosquitto_control_command_reply(cmd, "Internal error");
 	return MOSQ_ERR_NOMEM;
 }
+
+int dynsec__process_get_anonymous_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd)
+{
+	cJSON *tree, *j_data;
+	const char *admin_clientid, *admin_username;
+
+	tree = cJSON_CreateObject();
+	if(tree == NULL){
+		mosquitto_control_command_reply(cmd, "Internal error");
+		return MOSQ_ERR_NOMEM;
+	}
+	if(cJSON_AddStringToObject(tree, "command", "getAnonymousAccess") == NULL
+			|| (j_data = cJSON_AddObjectToObject(tree, "data")) == NULL
+			|| cJSON_AddBoolToObject(j_data, "allow", data->allow_anonymous_clients) == NULL
+			|| (cmd->correlation_data && cJSON_AddStringToObject(tree, "correlationData", cmd->correlation_data) == NULL)
+			){
+
+		cJSON_Delete(tree);
+		mosquitto_control_command_reply(cmd, "Internal error");
+		return MOSQ_ERR_NOMEM;
+	}
+	cJSON_AddItemToArray(cmd->j_responses, tree);
+
+	admin_clientid = mosquitto_client_id(cmd->client);
+	admin_username = mosquitto_client_username(cmd->client);
+	mosquitto_log_printf(MOSQ_LOG_INFO, "dynsec: %s/%s | getAnonymousAccess",
+			admin_clientid, admin_username);
+
+	return MOSQ_ERR_SUCCESS;
+}
+
+
+int dynsec__process_set_anonymous_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd)
+{
+	bool allow;
+	const char *admin_clientid, *admin_username;
+
+	if(json_get_bool(cmd->j_command, "allow", &allow, false, true) != MOSQ_ERR_SUCCESS){
+		mosquitto_control_command_reply(cmd, "Invalid/missing allow");
+		return MOSQ_ERR_INVAL;
+	}
+
+	data->allow_anonymous_clients = allow;
+	dynsec__config_batch_save(data);
+	mosquitto_control_command_reply(cmd, NULL);
+
+	/* Enforce the new setting on existing anonymous connections. */
+	dynsec_kicklist__add(data, NULL);
+
+	admin_clientid = mosquitto_client_id(cmd->client);
+	admin_username = mosquitto_client_username(cmd->client);
+	mosquitto_log_printf(MOSQ_LOG_INFO, "dynsec: %s/%s | setAnonymousAccess | allow=%s",
+			admin_clientid, admin_username, allow?"true":"false");
+
+	return MOSQ_ERR_SUCCESS;
+}

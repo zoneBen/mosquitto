@@ -61,6 +61,7 @@ int mosquitto_plugin_init(mosquitto_plugin_id_t *identifier, void **user_data, s
 	UNUSED(user_data);
 
 	memset(&dynsec_data, 0, sizeof(struct dynsec__data));
+	dynsec_data.allow_anonymous_clients = true;
 
 	for(i=0; i<option_count; i++){
 		if(!strcasecmp(options[i].key, "config_file")){

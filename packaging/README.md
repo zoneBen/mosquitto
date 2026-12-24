@@ -33,6 +33,8 @@ GitHub Actions 工作流位于 [`.github/workflows/release.yml`](../.github/work
 
 首次安装自动执行 `mosquitto-setup.sh`（Windows 为 `setup.ps1`）：创建系统用户 `mosquitto`、初始化 `dynamic-security.json`、生成随机管理员密码并保存到 `etc/initial-admin-password.txt`。
 
+默认接入模式为**匿名开放**（`allow_anonymous true`，匿名用户组 `anonymous` 拥有全部主题权限），MQTT 客户端开箱即用；可在管理后台“访问控制 → 接入认证模式”关闭匿名访问，切换为用户名密码认证模式。
+
 ## 各格式安装/卸载
 
 ### deb（Ubuntu 18+）

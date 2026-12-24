@@ -153,6 +153,7 @@ struct dynsec__data {
 	int64_t changeindex;
 	int init_mode;
 	bool need_save;
+	bool allow_anonymous_clients;
 };
 
 /* ################################################################
@@ -180,6 +181,8 @@ int dynsec_control_callback(int event, void *event_data, void *userdata);
 int dynsec__acl_check_callback(int event, void *event_data, void *userdata);
 int dynsec__process_set_default_acl_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd);
 int dynsec__process_get_default_acl_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd);
+int dynsec__process_get_anonymous_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd);
+int dynsec__process_set_anonymous_access(struct dynsec__data *data, struct mosquitto_control_cmd *cmd);
 
 
 /* ################################################################

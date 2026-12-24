@@ -36,6 +36,7 @@
 #define IDM_OPEN_LOGS 1005
 #define IDM_OPEN_ETC 1006
 #define IDM_EXIT 1007
+#define IDM_ABOUT 1008
 
 typedef enum {
     SVC_UNKNOWN = 0,
@@ -440,6 +441,12 @@ static void handle_command(UINT cmd)
         case IDM_OPEN_ETC:
             open_app_subdir(L"etc");
             break;
+        case IDM_ABOUT:
+            MessageBoxW(NULL,
+                    L"Mosquitto 管理后台托盘程序\n\n作者：小葱\n邮箱：zh-lei@foxmail.com\n版本：2.1.4",
+                    L"关于",
+                    MB_ICONINFORMATION | MB_OK);
+            break;
         case IDM_EXIT:
             DestroyWindow(g_app.hwnd);
             break;
@@ -474,7 +481,8 @@ static void show_tray_menu(HWND hwnd)
     AppendMenuW(menu, MF_STRING, IDM_OPEN_LOGS, L"打开日志目录");
     AppendMenuW(menu, MF_STRING, IDM_OPEN_ETC, L"打开配置目录");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
-    AppendMenuW(menu, MF_STRING, IDM_EXIT, L"退出托盘程序");
+    AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"关于");
+    AppendMenuW(menu, MF_STRING, IDM_EXIT, L"退出");
 
     SetMenuDefaultItem(menu, IDM_OPEN_ADMIN, FALSE);
     GetCursorPos(&pt);

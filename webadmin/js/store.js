@@ -18,6 +18,7 @@ export const state = {
     groups: [],
     defaultAcls: [],
     anonymousGroup: '',
+    allowAnonymous: true,
   },
   http: {
     version: '',
@@ -47,13 +48,14 @@ export async function refreshAll() {
   state.loading = true;
   try {
     const api = state.api;
-    const [details, clients, roles, groups, defaultAcls, anonymousGroup] = await Promise.all([
+    const [details, clients, roles, groups, defaultAcls, anonymousGroup, allowAnonymous] = await Promise.all([
       api.getDetails(),
       api.listClients(),
       api.listRoles(),
       api.listGroups(),
       api.getDefaultACLAccess(),
       api.getAnonymousGroup(),
+      api.getAnonymousAccess().catch(() => true),
     ]);
 
     const creds = { username: state.username, password: state.password };
@@ -72,7 +74,7 @@ export async function refreshAll() {
       safeFetch('/api/v1/systree', null),
     ]);
 
-    state.data = { details, clients, roles, groups, defaultAcls, anonymousGroup };
+    state.data = { details, clients, roles, groups, defaultAcls, anonymousGroup, allowAnonymous };
     state.http = {
       version: typeof version === 'string' ? version : '',
       listeners: (listenerData && listenerData.listeners) || [],
@@ -92,6 +94,7 @@ export function resetState() {
     groups: [],
     defaultAcls: [],
     anonymousGroup: '',
+    allowAnonymous: true,
   };
   state.http = { version: '', listeners: [], systree: null, errors: [] };
 }

@@ -627,10 +627,81 @@ static cJSON *init_add_client(const char *username, const char *password, const 
 }
 
 
+static cJSON *init_add_anonymous_role(void)
+{
+	cJSON *j_role, *j_acls;
+
+	j_role = cJSON_CreateObject();
+	if(j_role == NULL){
+		return NULL;
+	}
+	if(cJSON_AddStringToObject(j_role, "rolename", "anonymous") == NULL
+			|| cJSON_AddStringToObject(j_role, "textname", "Anonymous user role") == NULL
+			|| cJSON_AddStringToObject(j_role, "textdescription", "Full access for anonymous clients.") == NULL
+			|| cJSON_AddBoolToObject(j_role, "allowwildcardsubs", true) == NULL
+			){
+
+		cJSON_Delete(j_role);
+		return NULL;
+	}
+	j_acls = cJSON_CreateArray();
+	if(j_acls == NULL){
+		cJSON_Delete(j_role);
+		return NULL;
+	}
+	cJSON_AddItemToObject(j_role, "acls", j_acls);
+	if(init_add_acl_to_role(j_acls, "publishClientSend", "#") == NULL
+			|| init_add_acl_to_role(j_acls, "publishClientReceive", "#") == NULL
+			|| init_add_acl_to_role(j_acls, "subscribePattern", "#") == NULL
+			|| init_add_acl_to_role(j_acls, "unsubscribePattern", "#") == NULL
+			){
+
+		cJSON_Delete(j_role);
+		return NULL;
+	}
+	return j_role;
+}
+
+
+static cJSON *init_add_anonymous_group(void)
+{
+	cJSON *j_group, *j_roles, *j_role;
+
+	j_group = cJSON_CreateObject();
+	if(j_group == NULL){
+		return NULL;
+	}
+	if(cJSON_AddStringToObject(j_group, "groupname", "anonymous") == NULL
+			|| cJSON_AddStringToObject(j_group, "textname", "Anonymous users") == NULL
+			|| cJSON_AddStringToObject(j_group, "textdescription", "Default group for unauthenticated clients.") == NULL
+			){
+
+		cJSON_Delete(j_group);
+		return NULL;
+	}
+	j_roles = cJSON_CreateArray();
+	if(j_roles == NULL){
+		cJSON_Delete(j_group);
+		return NULL;
+	}
+	cJSON_AddItemToObject(j_group, "roles", j_roles);
+	j_role = cJSON_CreateObject();
+	if(j_role == NULL){
+		cJSON_Delete(j_group);
+		return NULL;
+	}
+	cJSON_AddItemToArray(j_roles, j_role);
+	if(cJSON_AddStringToObject(j_role, "rolename", "anonymous") == NULL){
+		cJSON_Delete(j_group);
+		return NULL;
+	}
+	return j_group;
+}
+
+
 static cJSON *init_create(const char *username, const char *password, const char *rolename)
 {
-	cJSON *tree, *j_clients, *j_client, *j_roles, *j_role;
-	cJSON *j_default_access;
+	cJSON *tree, *j_clients, *j_client, *j_roles, *j_role, *j_groups, *j_group;
 
 	tree = cJSON_CreateObject();
 	if(tree == NULL){
@@ -639,6 +710,9 @@ static cJSON *init_create(const char *username, const char *password, const char
 
 	if((j_clients = cJSON_AddArrayToObject(tree, "clients")) == NULL
 			|| (j_roles = cJSON_AddArrayToObject(tree, "roles")) == NULL
+			|| (j_groups = cJSON_AddArrayToObject(tree, "groups")) == NULL
+			|| cJSON_AddBoolToObject(tree, "allowAnonymous", true) == NULL
+			|| cJSON_AddStringToObject(tree, "anonymousGroup", "anonymous") == NULL
 			|| (j_default_access = cJSON_AddObjectToObject(tree, "defaultACLAccess")) == NULL
 			){
 
@@ -675,6 +749,20 @@ static cJSON *init_create(const char *username, const char *password, const char
 		return NULL;
 	}
 	cJSON_AddItemToArray(j_roles, j_role);
+
+	j_role = init_add_anonymous_role();
+	if(j_role == NULL){
+		cJSON_Delete(tree);
+		return NULL;
+	}
+	cJSON_AddItemToArray(j_roles, j_role);
+
+	j_group = init_add_anonymous_group();
+	if(j_group == NULL){
+		cJSON_Delete(tree);
+		return NULL;
+	}
+	cJSON_AddItemToArray(j_groups, j_group);
 
 	return tree;
 }

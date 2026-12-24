@@ -44,6 +44,9 @@ int dynsec_auth__basic_auth_callback(int event, void *event_data, void *userdata
 	UNUSED(userdata);
 
 	if(ed->username == NULL || ed->password == NULL){
+		if(ed->username == NULL && !data->allow_anonymous_clients){
+			return MOSQ_ERR_AUTH;
+		}
 		return MOSQ_ERR_PLUGIN_DEFER;
 	}
 

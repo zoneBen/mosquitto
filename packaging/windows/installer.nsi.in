@@ -107,6 +107,7 @@ Section "主程序与系统服务" SecInstall
     SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
 
     ; Render mosquitto.conf and generate dynamic-security.json + initial password
+    DetailPrint "正在初始化安全配置与管理员账号..."
     nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\scripts\setup.ps1" -InstallDir "$INSTDIR"'
     Pop $0
     ${If} $0 != 0
@@ -114,6 +115,7 @@ Section "主程序与系统服务" SecInstall
     ${EndIf}
 
     ; Register Windows service (automatic start) and start it
+    DetailPrint "正在注册并启动 Mosquitto 系统服务..."
     ExecWait '"$INSTDIR\bin\mosquitto.exe" install' $0
     ExecWait 'sc start mosquitto' $0
 

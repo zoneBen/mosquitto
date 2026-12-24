@@ -72,13 +72,6 @@ function renderLogin(message = '') {
           </div>
           <h1 class="login-brand">Mosquitto 管理后台</h1>
           <p class="login-tagline">MQTT Broker 授权与访问控制中心</p>
-          <ul class="login-features">
-            <li><span>◆</span> 添加授权用户，按需分配角色与用户组</li>
-            <li><span>◆</span> 细粒度主题权限（发布 / 订阅 / 接收 / 退订）</li>
-            <li><span>◆</span> 支持 WebSocket 接入与实时权限生效</li>
-            <li><span>◆</span> 适配国产化运维习惯的简洁管理界面</li>
-          </ul>
-          <div class="login-art-foot">Mosquitto MQTT Broker · 动态安全插件 (dynsec)</div>
         </div>
       </div>
       <div class="login-panel">
@@ -89,13 +82,6 @@ function renderLogin(message = '') {
           </div>
           ${message ? `<div class="login-alert" role="alert">${escapeHtml(message)}</div>` : ''}
           <div class="form-row">
-            <label class="form-label" for="login-ws">WebSocket 服务器地址</label>
-            <input class="input" id="login-ws" type="text" spellcheck="false"
-              value="${escapeHtml(prefs.ws || defaultWsAddress())}"
-              placeholder="ws://127.0.0.1:9001/mqtt">
-            <div class="form-hint">默认端口 9001，路径通常为 /mqtt；启用 TLS 时使用 wss://</div>
-          </div>
-          <div class="form-row">
             <label class="form-label" for="login-username">用户名</label>
             <input class="input" id="login-username" type="text" spellcheck="false"
               value="${escapeHtml(prefs.username || 'admin')}" placeholder="例如：admin">
@@ -103,7 +89,6 @@ function renderLogin(message = '') {
           <div class="form-row">
             <label class="form-label" for="login-password">密码</label>
             <input class="input" id="login-password" type="password" placeholder="请输入密码">
-            <div class="form-hint">初始密码见安装目录下 <code>etc/initial-admin-password.txt</code></div>
           </div>
           <div class="login-status" id="login-status" aria-live="polite"></div>
           <button type="submit" class="btn btn-primary btn-block" id="login-submit">登录管理后台</button>
@@ -124,11 +109,11 @@ function renderLogin(message = '') {
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitBtn.disabled) return;
-    const wsUrl = $('#login-ws', root).value.trim();
+    const queryWs = new URLSearchParams(window.location.search).get('ws');
+    const wsUrl = queryWs || defaultWsAddress();
     const username = $('#login-username', root).value.trim();
     const password = $('#login-password', root).value;
-    if (!wsUrl) { setStatus('请输入 WebSocket 服务器地址', 'error'); return; }
-    if (!/^wss?:\/\//i.test(wsUrl)) { setStatus('地址需以 ws:// 或 wss:// 开头', 'error'); return; }
+    if (!/^wss?:\/\//i.test(wsUrl)) { setStatus('当前访问地址无法自动识别 WebSocket 服务，请通过 ?ws=ws://地址:9001/mqtt 访问', 'error'); return; }
     if (!username) { setStatus('请输入用户名', 'error'); return; }
     if (!password) { setStatus('请输入密码', 'error'); return; }
 

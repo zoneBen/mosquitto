@@ -118,6 +118,15 @@ export class DynsecApi {
     await this.request({ command: 'setDefaultACLAccess', acls });
   }
 
+  async getAnonymousAccess() {
+    const resp = await this.request({ command: 'getAnonymousAccess' });
+    return !!(resp.data && resp.data.allow);
+  }
+
+  async setAnonymousAccess(allow) {
+    await this.request({ command: 'setAnonymousAccess', allow: !!allow });
+  }
+
   async getAnonymousGroup() {
     const resp = await this.request({ command: 'getAnonymousGroup' });
     return (resp.data && resp.data.group && resp.data.group.groupname) || '';

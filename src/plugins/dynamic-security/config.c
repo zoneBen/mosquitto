@@ -34,6 +34,7 @@ static int dynsec__general_config_load(struct dynsec__data *data, cJSON *tree)
 	cJSON *j_default_access;
 
 	json_get_int64(tree, "changeIndex", &data->changeindex, true, 0);
+	json_get_bool(tree, "allowAnonymous", &data->allow_anonymous_clients, true, true);
 
 	j_default_access = cJSON_GetObjectItem(tree, "defaultACLAccess");
 	if(j_default_access && cJSON_IsObject(j_default_access)){
@@ -51,6 +52,9 @@ static int dynsec__general_config_save(struct dynsec__data *data, cJSON *tree)
 	cJSON *j_default_access;
 
 	cJSON_AddIntToObject(tree, "changeIndex", data->changeindex);
+	if(cJSON_AddBoolToObject(tree, "allowAnonymous", data->allow_anonymous_clients) == NULL){
+		return 1;
+	}
 
 	j_default_access = cJSON_CreateObject();
 	if(j_default_access == NULL){

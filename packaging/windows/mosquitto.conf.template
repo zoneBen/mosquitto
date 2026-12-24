@@ -1,8 +1,9 @@
 # Mosquitto MQTT Broker 默认配置文件（Windows）
 # 安装目录通过 __INSTALL_DIR__ 占位符在安装时替换
 
+# 默认匿名开放；可在管理后台“访问控制 → 接入认证模式”切换为账号密码认证模式
 per_listener_settings false
-allow_anonymous false
+allow_anonymous true
 
 persistence true
 persistence_location __INSTALL_DIR__/data/
