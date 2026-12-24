@@ -86,8 +86,18 @@ gpgcheck=0
 enabled=1
 EOF
     yum clean all
-    yum install -y gcc gcc-c++ make perl perl-core gnutls-devel ca-certificates curl tar gzip xz rpm-build pkgconfig
-    if yum install -y devtoolset-9-gcc devtoolset-9-gcc-c++ >/dev/null 2>&1; then
+    yum_retry() {
+        local attempt
+        for attempt in 1 2 3 4 5; do
+            if yum install -y "$@"; then
+                return 0
+            fi
+            sleep 5
+        done
+        return 1
+    }
+    yum_retry gcc gcc-c++ make perl perl-core gnutls-devel ca-certificates curl tar gzip xz rpm-build pkgconfig
+    if yum_retry devtoolset-9-gcc devtoolset-9-gcc-c++ >/dev/null 2>&1; then
         log "Using devtoolset-9 toolchain"
         set +u
         # shellcheck disable=SC1091
