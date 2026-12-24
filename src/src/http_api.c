@@ -24,6 +24,14 @@ Contributors:
 #include <errno.h>
 #include <limits.h>
 #include <microhttpd.h>
+
+/* libmicrohttpd < 0.9.71 uses int as the callback/result type, newer versions
+ * use HTTP_MHD_RESULT. Keep the source compatible with both. */
+#if defined(MHD_VERSION) && MHD_VERSION >= 0x00097002
+#  define HTTP_MHD_RESULT HTTP_MHD_RESULT
+#else
+#  define HTTP_MHD_RESULT int
+#endif
 #include <string.h>
 #include <sys/stat.h>
 #ifndef WIN32
@@ -134,17 +142,17 @@ static char *http__canonical_filename(
 	return filename_canonical;
 }
 
-static enum MHD_Result http_api__send_error_response(struct MHD_Connection *connection, const char *error_str, unsigned int error_code)
+static HTTP_MHD_RESULT http_api__send_error_response(struct MHD_Connection *connection, const char *error_str, unsigned int error_code)
 {
 	struct MHD_Response *response = MHD_create_response_from_buffer(strlen(error_str), (void *)error_str, MHD_RESPMEM_MUST_COPY);
-	enum MHD_Result ret = MHD_queue_response(connection, error_code, response);
+	HTTP_MHD_RESULT ret = MHD_queue_response(connection, error_code, response);
 	MHD_destroy_response(response);
 	return ret;
 }
 
-static enum MHD_Result http_api__send_response_with_headers(struct MHD_Connection *connection, const char *buf)
+static HTTP_MHD_RESULT http_api__send_response_with_headers(struct MHD_Connection *connection, const char *buf)
 {
-	enum MHD_Result ret;
+	HTTP_MHD_RESULT ret;
 	struct MHD_Response *response = MHD_create_response_from_buffer(strlen(buf), (void *)buf, MHD_RESPMEM_MUST_COPY);
 
 	ret = MHD_add_response_header(response, "Access-Control-Allow-Origin", "*");
@@ -157,15 +165,15 @@ static enum MHD_Result http_api__send_response_with_headers(struct MHD_Connectio
 	return ret;
 }
 
-static enum MHD_Result http_api__process_version(struct MHD_Connection *connection)
+static HTTP_MHD_RESULT http_api__process_version(struct MHD_Connection *connection)
 {
 	return http_api__send_response_with_headers(connection, VERSION);
 }
 
-static enum MHD_Result http_api__process_listeners(struct MHD_Connection *connection)
+static HTTP_MHD_RESULT http_api__process_listeners(struct MHD_Connection *connection)
 {
 	char *buf;
-	enum MHD_Result ret;
+	HTTP_MHD_RESULT ret;
 
 	cJSON *j_tree = cJSON_CreateObject();
 	if(!j_tree){
@@ -237,9 +245,9 @@ static enum MHD_Result http_api__process_listeners(struct MHD_Connection *connec
 }
 
 
-static enum MHD_Result http_api__process_systree(struct MHD_Connection *connection)
+static HTTP_MHD_RESULT http_api__process_systree(struct MHD_Connection *connection)
 {
-	enum MHD_Result ret;
+	HTTP_MHD_RESULT ret;
 #ifdef WITH_SYS_TREE
 	char *buf;
 
@@ -335,7 +343,7 @@ static const char *http_api__content_type(const char *filename)
 }
 
 
-static enum MHD_Result http_api__process_file(struct mosquitto__listener *listener, struct MHD_Connection *connection, const char *url)
+static HTTP_MHD_RESULT http_api__process_file(struct mosquitto__listener *listener, struct MHD_Connection *connection, const char *url)
 {
 	int error_code = MHD_HTTP_INTERNAL_SERVER_ERROR;
 	char *canonical_filename;
@@ -389,13 +397,13 @@ static enum MHD_Result http_api__process_file(struct mosquitto__listener *listen
 	MHD_add_response_header(response, "Content-Type", content_type);
 	MHD_add_response_header(response, "Cache-Control", "no-cache");
 
-	enum MHD_Result ret = MHD_queue_response(connection, 200, response);
+	HTTP_MHD_RESULT ret = MHD_queue_response(connection, 200, response);
 	MHD_destroy_response(response);
 	return ret;
 }
 
 
-static enum MHD_Result http_api__process_api(struct MHD_Connection *connection, const char *url)
+static HTTP_MHD_RESULT http_api__process_api(struct MHD_Connection *connection, const char *url)
 {
 	if(strcmp(url, "/api/v1/systree") == 0){
 		return http_api__process_systree(connection);
@@ -439,7 +447,7 @@ static int check_access(struct mosquitto__listener *listener, struct MHD_Connect
 	return MOSQ_ERR_SUCCESS;
 }
 
-static enum MHD_Result http_api_handler(void *cls, struct MHD_Connection
+static HTTP_MHD_RESULT http_api_handler(void *cls, struct MHD_Connection
 		*connection, const char *url, const char *method, const char *version,
 		const char *upload_data, size_t *upload_data_size, void **con_cls)
 {
@@ -453,7 +461,7 @@ static enum MHD_Result http_api_handler(void *cls, struct MHD_Connection
 	if(strcmp(method, "GET") != 0){
 		char *buf = "Invalid HTTP Method\n";
 		struct MHD_Response *response = MHD_create_response_from_buffer(strlen(buf), (void *)buf, MHD_RESPMEM_MUST_COPY);
-		enum MHD_Result ret = MHD_queue_response(connection, MHD_HTTP_METHOD_NOT_ALLOWED, response);
+		HTTP_MHD_RESULT ret = MHD_queue_response(connection, MHD_HTTP_METHOD_NOT_ALLOWED, response);
 		MHD_destroy_response(response);
 		return ret;
 	}
