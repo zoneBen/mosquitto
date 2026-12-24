@@ -41,7 +41,7 @@ deb [trusted=yes] ${security}/ bionic-security main restricted universe multiver
 EOF
     apt-get -o Acquire::Check-Valid-Until=false update -qq
     apt-get -o Acquire::Check-Valid-Until=false install -y -qq --no-install-recommends \
-        build-essential g++ perl libmicrohttpd-dev ca-certificates curl xz-utils
+        build-essential g++ libssl-dev libmicrohttpd-dev ca-certificates curl xz-utils
 }
 
 setup_centos() {
@@ -378,7 +378,6 @@ create_rpm() {
 main() {
     if command -v apt-get >/dev/null 2>&1; then
         setup_ubuntu
-        install_openssl
         install_cjson
     elif command -v yum >/dev/null 2>&1; then
         setup_centos
