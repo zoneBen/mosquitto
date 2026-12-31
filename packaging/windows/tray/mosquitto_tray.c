@@ -474,17 +474,17 @@ static void show_tray_menu(HWND hwnd)
     menu = CreatePopupMenu();
     if(!menu) return;
 
-    AppendMenuW(menu, MF_STRING, IDM_OPEN_ADMIN, L"打开管理后台");
-    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
-    StringCchPrintfW(statusText, 96, L"服务状态：%s", service_state_text(state));
+    StringCchPrintfW(statusText, 96, L"运行状态：%s", service_state_text(state));
     AppendMenuW(menu, MF_STRING | MF_DISABLED, 0, statusText);
-    AppendMenuW(menu, MF_STRING | ((state == SVC_STOPPED || state == SVC_NOT_INSTALLED) ? MF_GRAYED : 0),
-            IDM_START_SERVICE, L"启动服务");
-    AppendMenuW(menu, MF_STRING | ((state == SVC_RUNNING || state == SVC_PENDING) ? 0 : MF_GRAYED),
-            IDM_STOP_SERVICE, L"停止服务");
-    AppendMenuW(menu, MF_STRING | ((state == SVC_NOT_INSTALLED) ? MF_GRAYED : 0),
-            IDM_RESTART_SERVICE, L"重启服务");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING | ((state == SVC_STOPPED || state == SVC_NOT_INSTALLED) ? MF_GRAYED : 0),
+            IDM_START_SERVICE, L"运行");
+    AppendMenuW(menu, MF_STRING | ((state == SVC_RUNNING || state == SVC_PENDING) ? 0 : MF_GRAYED),
+            IDM_STOP_SERVICE, L"停止");
+    AppendMenuW(menu, MF_STRING | ((state == SVC_NOT_INSTALLED) ? MF_GRAYED : 0),
+            IDM_RESTART_SERVICE, L"重启");
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING, IDM_OPEN_ADMIN, L"打开管理后台");
     AppendMenuW(menu, MF_STRING, IDM_OPEN_LOGS, L"打开日志目录");
     AppendMenuW(menu, MF_STRING, IDM_OPEN_ETC, L"打开配置目录");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);

@@ -1,4 +1,4 @@
 #ifndef MOSQUITTO_TRAY_VERSION_H
 #define MOSQUITTO_TRAY_VERSION_H
-#define APP_VERSION_STR "1.0.0"
+#define APP_VERSION_STR "1.0.1"
 #endif
