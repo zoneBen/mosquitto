@@ -314,7 +314,7 @@ static void update_tray(SvcState state, BOOL allowBalloon)
     nid.cbSize = sizeof(NOTIFYICONDATAW);
     nid.hWnd = g_app.hwnd;
     nid.uID = TRAY_ICON_ID;
-    nid.uFlags = NIF_ICON | NIF_TIP;
+    nid.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
     nid.uCallbackMessage = WM_TRAYICON;
     nid.hIcon = icon;
     StringCchCopyW(nid.szTip, 128, tip);
