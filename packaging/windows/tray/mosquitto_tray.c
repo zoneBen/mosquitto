@@ -508,6 +508,9 @@ static LRESULT CALLBACK tray_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
     switch(msg){
         case WM_CREATE:
             g_app.hwnd = hwnd;
+            /* The installer launches the tray elevated; allow the shell (medium IL)
+             * to deliver tray callback messages under UIPI. */
+            ChangeWindowMessageFilterEx(hwnd, WM_TRAYICON, MSGFLT_ALLOW, NULL);
             refresh_status(FALSE);
             SetTimer(hwnd, TIMER_STATUS_ID, TIMER_INTERVAL_MS, NULL);
             return 0;
