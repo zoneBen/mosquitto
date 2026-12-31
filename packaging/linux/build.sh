@@ -3,13 +3,13 @@
 # container. Invoked by .github/workflows/release.yml, but can also be run
 # manually inside an appropriate container:
 #
-#   PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=1.0.2 build.sh
+#   PACKAGE_TYPE=deb TARGET_ARCH=amd64 APP_VERSION=1.0.3 build.sh
 #
 set -euo pipefail
 
 PACKAGE_TYPE="${PACKAGE_TYPE:?PACKAGE_TYPE is required (deb|rpm|targz)}"
 TARGET_ARCH="${TARGET_ARCH:-$(uname -m)}"
-APP_VERSION="${APP_VERSION:-1.0.2}"
+APP_VERSION="${APP_VERSION:-1.0.3}"
 MOSQUITTO_VERSION="$(sed -n 's/^VERSION=//p' "${WORKSPACE:-/workspace}/src/config.mk" 2>/dev/null | head -n 1 | tr -d '\r')"
 MOSQUITTO_VERSION="${MOSQUITTO_VERSION:-2.1.4}"
 WORKSPACE="${WORKSPACE:-/workspace}"

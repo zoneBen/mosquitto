@@ -30,6 +30,7 @@
 
 #define TRAY_ICON_ID 1
 #define WM_TRAYICON (WM_APP + 1)
+#define WM_TRAY_OPEN_ADMIN (WM_APP + 2)
 #define TIMER_STATUS_ID 1
 #define TIMER_INTERVAL_MS 2000
 
@@ -41,6 +42,10 @@
 #define IDM_OPEN_ETC 1006
 #define IDM_EXIT 1007
 #define IDM_ABOUT 1008
+#define IDM_AUTOSTART 1009
+
+#define RUN_REG_PATH L"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+#define RUN_REG_VALUE L"MosquittoTray"
 
 typedef enum {
     SVC_UNKNOWN = 0,
@@ -252,6 +257,87 @@ static void open_app_subdir(const wchar_t *subdir)
     ShellExecuteW(NULL, L"open", path, NULL, NULL, SW_SHOWNORMAL);
 }
 
+static BOOL run_value_exists(HKEY root)
+{
+    HKEY key;
+    LONG rc;
+
+    if(RegOpenKeyExW(root, RUN_REG_PATH, 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS){
+        return FALSE;
+    }
+    rc = RegQueryValueExW(key, RUN_REG_VALUE, NULL, NULL, NULL, NULL);
+    RegCloseKey(key);
+    return rc == ERROR_SUCCESS;
+}
+
+static BOOL autostart_is_enabled(void)
+{
+    return run_value_exists(HKEY_CURRENT_USER) || run_value_exists(HKEY_LOCAL_MACHINE);
+}
+
+static LONG set_run_value(HKEY root, const wchar_t *command)
+{
+    HKEY key;
+    LONG rc;
+
+    rc = RegCreateKeyExW(root, RUN_REG_PATH, 0, NULL, 0, KEY_SET_VALUE, NULL, &key, NULL);
+    if(rc != ERROR_SUCCESS){
+        return rc;
+    }
+    if(command){
+        rc = RegSetValueExW(key, RUN_REG_VALUE, 0, REG_SZ, (const BYTE *)command,
+                (DWORD)((wcslen(command) + 1) * sizeof(wchar_t)));
+    }else{
+        rc = RegDeleteValueW(key, RUN_REG_VALUE);
+        if(rc == ERROR_FILE_NOT_FOUND){
+            rc = ERROR_SUCCESS;
+        }
+    }
+    RegCloseKey(key);
+    return rc;
+}
+
+static LONG delete_run_value(HKEY root)
+{
+    return set_run_value(root, NULL);
+}
+
+static void handle_toggle_autostart(void)
+{
+    if(!autostart_is_enabled()){
+        wchar_t command[MAX_PATH + 8];
+        LONG rc;
+        StringCchPrintfW(command, MAX_PATH + 8, L"\"%s\"", g_app.exePath);
+        rc = set_run_value(HKEY_CURRENT_USER, command);
+        if(rc != ERROR_SUCCESS){
+            wchar_t msg[256];
+            StringCchPrintfW(msg, 256, L"设置开机自启失败（错误码 %ld）。", rc);
+            show_error(L"Mosquitto", msg);
+        }
+        return;
+    }
+
+    {
+        BOOL hklmExists = run_value_exists(HKEY_LOCAL_MACHINE);
+        LONG hkcuRc = delete_run_value(HKEY_CURRENT_USER);
+        if(hkcuRc != ERROR_SUCCESS){
+            wchar_t msg[256];
+            StringCchPrintfW(msg, 256, L"取消开机自启失败（错误码 %ld）。", hkcuRc);
+            show_error(L"Mosquitto", msg);
+        }else if(hklmExists){
+            LONG hklmRc = delete_run_value(HKEY_LOCAL_MACHINE);
+            if(hklmRc == ERROR_ACCESS_DENIED){
+                /* Legacy versions stored the entry under HKLM; requires elevation. */
+                request_elevated_action(g_app.hwnd, L"--remove-autostart");
+            }else if(hklmRc != ERROR_SUCCESS){
+                wchar_t msg[256];
+                StringCchPrintfW(msg, 256, L"取消开机自启失败（错误码 %ld）。", hklmRc);
+                show_error(L"Mosquitto", msg);
+            }
+        }
+    }
+}
+
 static void load_icons(void)
 {
     int cx = GetSystemMetrics(SM_CXSMICON);
@@ -454,6 +540,9 @@ static void handle_command(UINT cmd)
                 MessageBoxW(NULL, about, L"关于", MB_ICONINFORMATION | MB_OK);
             }
             break;
+        case IDM_AUTOSTART:
+            handle_toggle_autostart();
+            break;
         case IDM_EXIT:
             DestroyWindow(g_app.hwnd);
             break;
@@ -488,6 +577,8 @@ static void show_tray_menu(HWND hwnd)
     AppendMenuW(menu, MF_STRING, IDM_OPEN_LOGS, L"打开日志目录");
     AppendMenuW(menu, MF_STRING, IDM_OPEN_ETC, L"打开配置目录");
     AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING | (autostart_is_enabled() ? MF_CHECKED : 0),
+            IDM_AUTOSTART, L"开机自启");
     AppendMenuW(menu, MF_STRING, IDM_ABOUT, L"关于");
     AppendMenuW(menu, MF_STRING, IDM_EXIT, L"退出");
 
@@ -511,6 +602,7 @@ static LRESULT CALLBACK tray_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             /* The installer launches the tray elevated; allow the shell (medium IL)
              * to deliver tray callback messages under UIPI. */
             ChangeWindowMessageFilterEx(hwnd, WM_TRAYICON, MSGFLT_ALLOW, NULL);
+            ChangeWindowMessageFilterEx(hwnd, WM_TRAY_OPEN_ADMIN, MSGFLT_ALLOW, NULL);
             refresh_status(FALSE);
             SetTimer(hwnd, TIMER_STATUS_ID, TIMER_INTERVAL_MS, NULL);
             return 0;
@@ -521,6 +613,10 @@ static LRESULT CALLBACK tray_wndproc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM 
             }else if(lParam == WM_LBUTTONUP || lParam == WM_LBUTTONDBLCLK){
                 open_admin_console();
             }
+            return 0;
+
+        case WM_TRAY_OPEN_ADMIN:
+            open_admin_console();
             return 0;
 
         case WM_TIMER:
@@ -605,11 +701,22 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR lpCmdLin
             }
             return 0;
         }
+        if(wcsstr(lpCmdLine, L"--remove-autostart")){
+            if(delete_run_value(HKEY_LOCAL_MACHINE) != ERROR_SUCCESS){
+                show_error(L"Mosquitto", L"取消开机自启失败，请检查是否有管理员权限。");
+                return 1;
+            }
+            return 0;
+        }
     }
 
-    /* Single instance per user session. */
+    /* Single instance per user session; re-launch opens the admin console. */
     mutex = CreateMutexW(NULL, TRUE, L"Local\\MosquittoTrayApplication");
     if(mutex && GetLastError() == ERROR_ALREADY_EXISTS){
+        HWND existing = FindWindowW(L"MosquittoTrayHiddenWindow", NULL);
+        if(existing){
+            PostMessageW(existing, WM_TRAY_OPEN_ADMIN, 0, 0);
+        }
         CloseHandle(mutex);
         return 0;
     }

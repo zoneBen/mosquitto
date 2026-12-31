@@ -122,7 +122,12 @@ Section "主程序与系统服务" SecInstall
     ExecWait 'sc start mosquitto' $0
 
     ; Start the taskbar tray status/control application at logon.
-    WriteRegStr HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray" '"$INSTDIR\bin\mosquitto_tray.exe"'
+    WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray" '"$INSTDIR\bin\mosquitto_tray.exe"'
+    DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray"
+
+    ; Desktop shortcut to relaunch the tray program (and open the admin console).
+    CreateShortcut "$DESKTOP\Mosquitto 托盘.lnk" "$INSTDIR\bin\mosquitto_tray.exe" "" "$INSTDIR\bin\tray-running.ico" 0
+
     Exec '"$INSTDIR\bin\mosquitto_tray.exe"'
 
     ${If} ${FileExists} "$INSTDIR\etc\initial-admin-password.txt"
@@ -139,6 +144,8 @@ Section "Uninstall"
     ExecWait '"$INSTDIR\bin\mosquitto.exe" uninstall'
     Sleep 1000
     ExecWait 'sc delete mosquitto'
+    Delete "$DESKTOP\Mosquitto 托盘.lnk"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray"
     DeleteRegValue HKLM "Software\Microsoft\Windows\CurrentVersion\Run" "MosquittoTray"
     DeleteRegValue ${env_hklm} MOSQUITTO_DIR
     SendMessage ${HWND_BROADCAST} ${WM_WININICHANGE} 0 "STR:Environment" /TIMEOUT=5000
